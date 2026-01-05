@@ -29,8 +29,8 @@ describe('Func: Lookup::_innerResolve', () => {
 
         async.parallel(
             [
-                cb => lookup._innerResolve(addresses.INET_HOST1, ipVersion, cb),
-                cb => lookup._innerResolve(addresses.INET_HOST2, ipVersion, cb)
+                cb => lookup._innerResolve(addresses.INET_HOST1, ipVersion, { addTask: () => {} }, cb),
+                cb => lookup._innerResolve(addresses.INET_HOST2, ipVersion, { addTask: () => {} }, cb)
             ],
             (error, results) => {
                 assert.ifError(error);
@@ -55,8 +55,12 @@ describe('Func: Lookup::_innerResolve', () => {
                 tasksManagerAddSpy.restore();
                 tasksManagerDoneSpy.restore();
 
-                taskAddResolvedCallbackSpy.restore();
-                taskRunSpy.restore();
+                if (taskAddResolvedCallbackSpy.restore) {
+                    taskAddResolvedCallbackSpy.restore();
+                }
+                if (taskRunSpy.restore) {
+                    taskRunSpy.restore();
+                }
 
                 done();
             }
@@ -75,16 +79,29 @@ describe('Func: Lookup::_innerResolve', () => {
         const tasksManagerAddSpy = sinon.spy(lookup._tasksManager, 'add');
         const tasksManagerDoneSpy = sinon.spy(lookup._tasksManager, 'done');
 
-        const taskAddResolvedCallbackSpy = sinon.spy(
-            ResolveTask.prototype,
-            'addResolvedCallback'
-        );
-        const taskRunSpy = sinon.spy(ResolveTask.prototype, 'run');
+        // Check if addResolvedCallback is already wrapped from previous test
+        let taskAddResolvedCallbackSpy;
+        if (ResolveTask.prototype.addResolvedCallback.restore) {
+            taskAddResolvedCallbackSpy = ResolveTask.prototype.addResolvedCallback;
+        } else {
+            taskAddResolvedCallbackSpy = sinon.spy(
+                ResolveTask.prototype,
+                'addResolvedCallback'
+            );
+        }
+
+        // Check if run is already wrapped from previous test
+        let taskRunSpy;
+        if (ResolveTask.prototype.run.restore) {
+            taskRunSpy = ResolveTask.prototype.run;
+        } else {
+            taskRunSpy = sinon.spy(ResolveTask.prototype, 'run');
+        }
 
         async.parallel(
             [
-                cb => lookup._innerResolve(addresses.INET_HOST1, ipVersion, cb),
-                cb => lookup._innerResolve(addresses.INET_HOST1, ipVersion, cb)
+                cb => lookup._innerResolve(addresses.INET_HOST1, ipVersion, { addTask: () => {} }, cb),
+                cb => lookup._innerResolve(addresses.INET_HOST1, ipVersion, { addTask: () => {} }, cb)
             ],
             error => {
                 assert.ifError(error);
@@ -137,8 +154,12 @@ describe('Func: Lookup::_innerResolve', () => {
                 tasksManagerAddSpy.restore();
                 tasksManagerDoneSpy.restore();
 
-                taskAddResolvedCallbackSpy.restore();
-                taskRunSpy.restore();
+                if (taskAddResolvedCallbackSpy.restore) {
+                    taskAddResolvedCallbackSpy.restore();
+                }
+                if (taskRunSpy.restore) {
+                    taskRunSpy.restore();
+                }
 
                 done();
             }

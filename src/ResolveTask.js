@@ -46,24 +46,66 @@ class ResolveTask extends EventEmitter {
             `ipVersion must be 4 or 6. '${ipVersion}' has been provided.`
         );
 
-        this._callbacks = [];
+        this._callbacks = new Map(); // Map<handle, callback>
         this._hostname = hostname;
         this._ipVersion = ipVersion;
-        this._resolver =
-            ipVersion === ResolveTask.IPv4 ? dns.resolve4 : dns.resolve6;
+        this._dnsResolver = new dns.Resolver();
+        this._resolverMethod =
+            ipVersion === ResolveTask.IPv4 ? 'resolve4' : 'resolve6';
+        this._cancelled = false;
+        this._isResolved = false;
 
         this._resolved = this._resolved.bind(this);
     }
 
     /**
+     * @param {LookupHandle} handle
      * @param {Function} callback
      */
-    addResolvedCallback(callback) {
-        this._callbacks.push(callback);
+    addResolvedCallback(handle, callback) {
+        this._callbacks.set(handle, callback);
     }
 
     run() {
-        this._resolver(this._hostname, { ttl: true }, this._resolved);
+        this._dnsResolver[this._resolverMethod](
+            this._hostname,
+            { ttl: true },
+            this._resolved
+        );
+    }
+
+    /**
+     * Cancel a specific handle's callback
+     * @param {LookupHandle} handle
+     */
+    cancelHandle(handle) {
+        const callback = this._callbacks.get(handle);
+
+        if (callback) {
+            this._callbacks.delete(handle);
+
+            // Notify the cancelled callback
+            const error = new Error(`queryA ECANCELLED ${this._hostname}`);
+            error.code = 'ECANCELLED';
+            error.hostname = this._hostname;
+            setImmediate(() => callback(error, null));
+
+            // If all handles cancelled and not yet resolved, cancel the DNS resolver
+            if (this._callbacks.size === 0 && !this._isResolved) {
+                this._cancelled = true;
+                this._dnsResolver.cancel();
+            }
+        }
+    }
+
+    /**
+     * Cancel the DNS resolution (all handles)
+     */
+    cancel() {
+        if (!this._cancelled && !this._isResolved) {
+            this._cancelled = true;
+            this._dnsResolver.cancel();
+        }
     }
 
     /**
@@ -74,7 +116,24 @@ class ResolveTask extends EventEmitter {
      * @private
      */
     _resolved(error, addresses) {
-        assert(this._callbacks.length > 0, 'callbacks array cannot be empty.');
+        this._isResolved = true;
+
+        // Handle cancellation - only if ALL handles were cancelled
+        if (error && error.code === 'ECANCELLED') {
+            // Notify any remaining callbacks (shouldn't be any if properly cancelled)
+            this._callbacks.forEach(callback => {
+                setImmediate(() => callback(error, null));
+            });
+            this._callbacks.clear();
+            this.emit('done');
+            return;
+        }
+
+        // If all callbacks were individually cancelled, just cleanup
+        if (this._callbacks.size === 0) {
+            this.emit('done');
+            return;
+        }
 
         if (!error) {
             assert(Array.isArray(addresses), 'addresses must be an array.');
@@ -87,11 +146,12 @@ class ResolveTask extends EventEmitter {
             this.emit('addresses', addresses);
         }
 
+        // Call only the callbacks that haven't been cancelled
         this._callbacks.forEach(callback => {
             setImmediate(() => callback(error, addresses));
         });
 
-        this._callbacks = [];
+        this._callbacks.clear();
 
         this.emit('done');
     }

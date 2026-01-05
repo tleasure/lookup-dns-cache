@@ -41,11 +41,11 @@ describe('Unit: Lookup::_resolve', () => {
             .returns(expectedErrorMessage);
         innerResolveStub = sinon
             .stub(Lookup.prototype, '_innerResolve')
-            .callsFake((hostname, family, callback) => {
+            .callsFake((hostname, family, handle, callback) => {
                 callback(error);
             });
 
-        lookup._resolve(hostname, { family: 4 }, callbackStub);
+        lookup._resolve(hostname, { family: 4 }, callbackStub, {});
 
         assert.isTrue(callbackStub.calledOnce);
         assert.strictEqual(
@@ -93,14 +93,15 @@ describe('Unit: Lookup::_resolve', () => {
                 .returns(expectedErrorMessage);
             innerResolveStub = sinon
                 .stub(Lookup.prototype, '_innerResolve')
-                .callsFake((hostname, family, callback) => {
+                .callsFake((hostname, family, handle, callback) => {
                     callback(error, emptyResult);
                 });
 
             lookup._resolve(
                 hostname,
                 { family: testCase.family },
-                callbackStub
+                callbackStub,
+                {}
             );
 
             assert.isTrue(callbackStub.calledOnce);
@@ -137,11 +138,11 @@ describe('Unit: Lookup::_resolve', () => {
         );
         innerResolveStub = sinon
             .stub(Lookup.prototype, '_innerResolve')
-            .callsFake((hostname, family, callback) => {
+            .callsFake((hostname, family, handle, callback) => {
                 callback(expectedErrorMessage);
             });
 
-        lookup._resolve(hostname, { family: 4 }, callbackStub);
+        lookup._resolve(hostname, { family: 4 }, callbackStub, {});
 
         assert.isTrue(callbackStub.calledOnce);
         assert.strictEqual(
@@ -171,11 +172,11 @@ describe('Unit: Lookup::_resolve', () => {
         );
         innerResolveStub = sinon
             .stub(Lookup.prototype, '_innerResolve')
-            .callsFake((hostname, family, callback) => {
+            .callsFake((hostname, family, handle, callback) => {
                 callback(error, records);
             });
 
-        lookup._resolve(hostname, { family: 4 }, callbackStub);
+        lookup._resolve(hostname, { family: 4 }, callbackStub, {});
 
         assert.isTrue(callbackStub.calledOnce);
         assert.instanceOf(callbackStub.getCall(0).args[0], Error);
@@ -206,13 +207,13 @@ describe('Unit: Lookup::_resolve', () => {
         );
         innerResolveStub = sinon
             .stub(Lookup.prototype, '_innerResolve')
-            .callsFake((hostname, family, callback) => {
+            .callsFake((hostname, family, handle, callback) => {
                 callback(error, records);
             });
 
-        lookup._resolve(hostname, { family: 4 }, callbackStub);
-        lookup._resolve(hostname, { family: 4 }, callbackStub);
-        lookup._resolve(hostname, { family: 4 }, callbackStub);
+        lookup._resolve(hostname, { family: 4 }, callbackStub, {});
+        lookup._resolve(hostname, { family: 4 }, callbackStub, {});
+        lookup._resolve(hostname, { family: 4 }, callbackStub, {});
 
         assert.isTrue(callbackStub.calledThrice);
 
@@ -259,11 +260,11 @@ describe('Unit: Lookup::_resolve', () => {
         );
         innerResolveStub = sinon
             .stub(Lookup.prototype, '_innerResolve')
-            .callsFake((hostname, family, callback) => {
+            .callsFake((hostname, family, handle, callback) => {
                 callback(error, records);
             });
 
-        lookup._resolve(hostname, { all: true, family: 4 }, callbackStub);
+        lookup._resolve(hostname, { all: true, family: 4 }, callbackStub, {});
 
         assert.isTrue(callbackStub.calledOnce);
 

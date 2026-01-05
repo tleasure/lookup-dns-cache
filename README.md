@@ -173,6 +173,25 @@ lookup('hostname', {all: false, family: 6}, (error, address, family) => {
 });
 ```
 
+```javascript
+// Use handle to cancel a lookup
+const handle1 = lookup('hostname', (error, address, family) => {
+    if (error) {
+        console.error('Lookup error:', error.message);
+        console.error('Error code:', error.code);
+    } else {
+        console.log('Resolved address:', address);
+        console.log('Family:', family);
+    }
+});
+
+// Cancel after 10ms
+setTimeout(() => {
+    console.log('Cancelling lookup...');
+    handle1.cancel();
+}, 10);
+```
+
 [back to top](#table-of-contents)
 
 ---

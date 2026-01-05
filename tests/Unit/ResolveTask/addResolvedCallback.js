@@ -17,13 +17,13 @@ describe('Unit: ResolveTask::addResolveCallback', () => {
 
     it('must correct add callbacks to run when task has been resolved', () => {
         const resolvedCallback = () => {};
-        const expectedCallback = [resolvedCallback];
+        const handle = { addTask: () => {} }; // Mock handle
 
-        assert.isEmpty(task._callbacks);
+        assert.strictEqual(task._callbacks.size, 0);
 
-        task.addResolvedCallback(resolvedCallback);
+        task.addResolvedCallback(handle, resolvedCallback);
 
-        assert.isTrue(task._callbacks.length === 1);
-        assert.deepEqual(task._callbacks, expectedCallback);
+        assert.strictEqual(task._callbacks.size, 1);
+        assert.strictEqual(task._callbacks.get(handle), resolvedCallback);
     });
 });

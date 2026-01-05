@@ -56,10 +56,10 @@ describe('Unit: Lookup::run', () => {
             const resolveStub = sinon.stub(lookup, '_resolve');
             const resolveBothStub = sinon.stub(lookup, '_resolveBoth');
 
-            lookup.run(hostname, options, cb);
+            const handle = lookup.run(hostname, options, cb);
 
             assert.isTrue(resolveStub.calledOnce);
-            assert.isTrue(resolveStub.calledWithExactly(hostname, options, cb));
+            assert.isTrue(resolveStub.calledWithExactly(hostname, options, cb, handle));
 
             assert.isTrue(resolveBothStub.notCalled);
         });
@@ -72,11 +72,11 @@ describe('Unit: Lookup::run', () => {
         const resolveStub = sinon.stub(lookup, '_resolve');
         const resolveBothStub = sinon.stub(lookup, '_resolveBoth');
 
-        lookup.run(hostname, options, cb);
+        const handle = lookup.run(hostname, options, cb);
 
         assert.isTrue(resolveStub.notCalled);
 
         assert.isTrue(resolveBothStub.calledOnce);
-        assert.isTrue(resolveBothStub.calledWithExactly(hostname, options, cb));
+        assert.isTrue(resolveBothStub.calledWithExactly(hostname, options, cb, handle));
     });
 });

@@ -43,10 +43,11 @@ describe('Unit: Lookup::_innerResolve', () => {
             });
 
             const callbackSpy = sinon.spy();
+            const handleSpy = { addTask: sinon.spy() };
 
             const lookup = new Lookup();
 
-            lookup._innerResolve(addresses.INET_HOST1, ipVersion, callbackSpy);
+            lookup._innerResolve(addresses.INET_HOST1, ipVersion, handleSpy, callbackSpy);
 
             setImmediate(() => {
                 assert.isTrue(addressCacheFindSpy.calledOnce);
@@ -105,10 +106,11 @@ describe('Unit: Lookup::_innerResolve', () => {
             });
 
             const callbackSpy = sinon.spy();
+            const handleSpy = { addTask: sinon.spy() };
 
             const lookup = new Lookup();
 
-            lookup._innerResolve(addresses.INET_HOST1, ipVersion, callbackSpy);
+            lookup._innerResolve(addresses.INET_HOST1, ipVersion, handleSpy, callbackSpy);
 
             setImmediate(() => {
                 assert.isTrue(addressCacheFindSpy.calledOnce);
@@ -131,7 +133,7 @@ describe('Unit: Lookup::_innerResolve', () => {
 
                 assert.isTrue(taskAddResolvedCallbackSpy.calledOnce);
                 assert.isTrue(
-                    taskAddResolvedCallbackSpy.calledWithExactly(callbackSpy)
+                    taskAddResolvedCallbackSpy.calledWithExactly(handleSpy, callbackSpy)
                 );
 
                 assert.isTrue(callbackSpy.notCalled);
@@ -183,10 +185,11 @@ describe('Unit: Lookup::_innerResolve', () => {
             });
 
             const callbackSpy = sinon.spy();
+            const handleSpy = { addTask: sinon.spy() };
 
             const lookup = new Lookup();
 
-            lookup._innerResolve(addresses.INET_HOST1, ipVersion, callbackSpy);
+            lookup._innerResolve(addresses.INET_HOST1, ipVersion, handleSpy, callbackSpy);
 
             setImmediate(() => {
                 task.emit('addresses', expectedAddresses);
@@ -237,7 +240,7 @@ describe('Unit: Lookup::_innerResolve', () => {
 
                 assert.isTrue(taskAddResolvedCallbackSpy.calledOnce);
                 assert.isTrue(
-                    taskAddResolvedCallbackSpy.calledWithExactly(callbackSpy)
+                    taskAddResolvedCallbackSpy.calledWithExactly(handleSpy, callbackSpy)
                 );
 
                 assert.isTrue(callbackSpy.notCalled);

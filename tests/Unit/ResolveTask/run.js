@@ -11,11 +11,9 @@ describe('Unit: ResolveTask::run', () => {
     const ipVersion = 4;
 
     it('must run resolver with correct set of params', () => {
-        const resolverSpy = sinon.spy();
-
         const task = new ResolveTask(hostname, ipVersion);
 
-        task._resolver = resolverSpy;
+        const resolverSpy = sinon.spy(task._dnsResolver, task._resolverMethod);
 
         task.run();
 

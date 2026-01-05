@@ -31,15 +31,16 @@ describe('Unit: ResolveTask::_resolved', () => {
         task.on('done', onDoneSpy);
 
         const resolvedCallback = sinon.spy();
+        const handle = { addTask: () => {} }; // Mock handle
 
-        task._callbacks.push(resolvedCallback);
+        task._callbacks.set(handle, resolvedCallback);
 
         task._resolved(error);
 
         assert.isTrue(onDoneSpy.calledOnce);
         assert.isTrue(onDoneSpy.calledWithExactly());
 
-        assert.isEmpty(task._callbacks);
+        assert.strictEqual(task._callbacks.size, 0);
 
         setImmediate(() => {
             assert.isTrue(resolvedCallback.calledOnce);
@@ -64,8 +65,9 @@ describe('Unit: ResolveTask::_resolved', () => {
 
         const addresses = [{}];
         const resolvedCallback = sinon.spy();
+        const handle = { addTask: () => {} }; // Mock handle
 
-        task._callbacks.push(resolvedCallback);
+        task._callbacks.set(handle, resolvedCallback);
 
         task._resolved(null, addresses);
 
@@ -75,7 +77,7 @@ describe('Unit: ResolveTask::_resolved', () => {
         assert.isTrue(onDoneSpy.calledOnce);
         assert.isTrue(onDoneSpy.calledWithExactly());
 
-        assert.isEmpty(task._callbacks);
+        assert.strictEqual(task._callbacks.size, 0);
 
         setImmediate(() => {
             assert.isTrue(resolvedCallback.calledOnce);

@@ -18,8 +18,9 @@ describe('Unit: ResolveTask::constructor', () => {
             assert.strictEqual(task._hostname, hostname);
             assert.strictEqual(task._ipVersion, ipVersion);
 
-            ipVersion === 4 && assert.strictEqual(task._resolver, dns.resolve4);
-            ipVersion !== 4 && assert.strictEqual(task._resolver, dns.resolve6);
+            ipVersion === 4 && assert.strictEqual(task._resolverMethod, 'resolve4');
+            ipVersion !== 4 && assert.strictEqual(task._resolverMethod, 'resolve6');
+            assert.instanceOf(task._dnsResolver, dns.Resolver);
         });
     });
 });

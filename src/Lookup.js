@@ -9,6 +9,7 @@ const rr = require('rr');
 const AddressCache = require('./AddressCache');
 const TasksManager = require('./TasksManager');
 const ResolveTask = require('./ResolveTask');
+const LookupHandle = require('./LookupHandle');
 
 class Lookup {
     /**
@@ -48,7 +49,7 @@ class Lookup {
      * @param {boolean} options.all
      * @param {Function} callback
      * @throws {Error}
-     * @returns {{}|undefined}
+     * @returns {LookupHandle|{}}
      */
     run(hostname, options, callback) {
         if (_.isFunction(options)) {
@@ -66,6 +67,8 @@ class Lookup {
             throw new Error('callback param must be a function');
         }
 
+        const handle = new LookupHandle();
+
         if (!hostname) {
             if (options.all) {
                 process.nextTick(callback, null, []);
@@ -78,7 +81,7 @@ class Lookup {
                 );
             }
 
-            return {};
+            return handle;
         }
 
         if (!_.isString(hostname)) {
@@ -88,9 +91,11 @@ class Lookup {
         switch (options.family) {
             case Lookup.IPv4:
             case Lookup.IPv6:
-                return this._resolve(hostname, options, callback);
+                this._resolve(hostname, options, callback, handle);
+                return handle;
             case undefined:
-                return this._resolveBoth(hostname, options, callback);
+                this._resolveBoth(hostname, options, callback, handle);
+                return handle;
             default:
                 throw new Error(
                     'invalid family number, must be one of the {4, 6} or undefined'
@@ -104,13 +109,14 @@ class Lookup {
      * @param {number} options.family
      * @param {boolean} options.all
      * @param {Function} callback
+     * @param {LookupHandle} handle
      * @private
      */
-    _resolve(hostname, options, callback) {
+    _resolve(hostname, options, callback, handle) {
         this._amountOfResolveTries[hostname] =
             this._amountOfResolveTries[hostname] || 0;
 
-        this._innerResolve(hostname, options.family, (error, records) => {
+        this._innerResolve(hostname, options.family, handle, (error, records) => {
             if (error) {
                 this._amountOfResolveTries[hostname] = 0;
 
@@ -147,7 +153,7 @@ class Lookup {
 
                 this._amountOfResolveTries[hostname] += 1;
 
-                return this._resolve(hostname, options, callback);
+                return this._resolve(hostname, options, callback, handle);
             }
 
             this._amountOfResolveTries[hostname] = 0;
@@ -181,10 +187,11 @@ class Lookup {
     /**
      * @param {string} hostname
      * @param {number} ipVersion
+     * @param {LookupHandle} handle
      * @param {Function} callback
      * @private
      */
-    _innerResolve(hostname, ipVersion, callback) {
+    _innerResolve(hostname, ipVersion, handle, callback) {
         const key = `${hostname}_${ipVersion}`;
 
         const cachedAddresses = this._addressCache.find(key);
@@ -200,7 +207,8 @@ class Lookup {
         let task = this._tasksManager.find(key);
 
         if (task) {
-            task.addResolvedCallback(callback);
+            task.addResolvedCallback(handle, callback);
+            handle.addTask(task);
         } else {
             task = new ResolveTask(hostname, ipVersion);
 
@@ -214,7 +222,8 @@ class Lookup {
                 this._tasksManager.done(key);
             });
 
-            task.addResolvedCallback(callback);
+            task.addResolvedCallback(handle, callback);
+            handle.addTask(task);
             task.run();
         }
     }
@@ -225,18 +234,21 @@ class Lookup {
      * @param {number} options.family
      * @param {boolean} options.all
      * @param {Function} callback
+     * @param {LookupHandle} handle
      * @private
      */
-    _resolveBoth(hostname, options, callback) {
+    _resolveBoth(hostname, options, callback, handle) {
         async.parallel(
             [
                 this._resolveTaskBuilder(
                     hostname,
-                    Object.assign({}, options, { family: Lookup.IPv4 })
+                    Object.assign({}, options, { family: Lookup.IPv4 }),
+                    handle
                 ),
                 this._resolveTaskBuilder(
                     hostname,
-                    Object.assign({}, options, { family: Lookup.IPv6 })
+                    Object.assign({}, options, { family: Lookup.IPv6 }),
+                    handle
                 )
             ],
             (error, records) => {
@@ -271,7 +283,7 @@ class Lookup {
      * @returns {Function}
      * @private
      */
-    _resolveTaskBuilder(hostname, options) {
+    _resolveTaskBuilder(hostname, options, handle) {
         return cb => {
             this._resolve(hostname, options, (error, ...records) => {
                 if (error) {
@@ -283,7 +295,7 @@ class Lookup {
                 }
 
                 cb(null, ...records);
-            });
+            }, handle);
         };
     }
 
